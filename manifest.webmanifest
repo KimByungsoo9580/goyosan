@@ -1,0 +1,19 @@
+{
+  "name": "고요산 — 말없이 걷는 산",
+  "short_name": "고요산",
+  "description": "말없이 천천히 걷는 산. 숲길, 계곡, 폭포, 쉼터, 전망대를 지나 정상까지.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#d6e2e6",
+  "theme_color": "#8fb3cf",
+  "categories": ["lifestyle", "health", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
