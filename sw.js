@@ -1,6 +1,6 @@
 /* 고요산 service worker: the app shell is cached on install, the 3D library and fonts on first use,
    so the mountain opens again without a connection. Bump VERSION when any file changes. */
-const VERSION = 'goyosan-v1';
+const VERSION = 'goyosan-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 

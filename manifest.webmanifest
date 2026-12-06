@@ -3,6 +3,7 @@
   "short_name": "고요산",
   "description": "말없이 천천히 걷는 산. 숲길, 계곡, 폭포, 쉼터, 전망대를 지나 정상까지.",
   "lang": "ko",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
