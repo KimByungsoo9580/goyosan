@@ -39,7 +39,12 @@ body.orbit .hud{opacity:0;pointer-events:none}
 .cap h1{font-family:'Gowun Batang',serif;font-weight:700;font-size:clamp(34px,6vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;transition:opacity .8s}
 .cap p{margin:0;font-size:17px}
 .bottom{bottom:0;display:grid;justify-items:center;gap:14px;padding:40px 16px max(18px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.55))}
-.prog{position:relative;width:min(520px,100%);height:14px}
+.prog{position:relative;width:min(520px,100%);height:14px;cursor:pointer;touch-action:none}
+.prog::before{content:'';position:absolute;left:-8px;right:-8px;top:-12px;bottom:-12px}
+.prog:hover .rail{background:rgba(255,255,255,.45)}
+.prog .tip{position:absolute;bottom:20px;transform:translateX(-50%);padding:4px 10px;border-radius:999px;background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);font-size:13px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+.prog .tip.on{opacity:1}
+.prog:focus-visible{outline:3px solid var(--moss);outline-offset:6px;border-radius:4px}
 .prog .rail{position:absolute;left:0;right:0;top:6px;height:2px;background:var(--line)}
 .prog .fill{position:absolute;left:0;top:6px;height:2px;background:var(--moss)}
 .prog .dot{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;border:2px solid var(--ink);background:#0e1411;opacity:.7}
@@ -112,7 +117,7 @@ body.orbit .hud{opacity:0;pointer-events:none}
   </header>
   <div class="cap hud" aria-live="polite"><h1 id="zName"></h1><p id="zText"></p></div>
   <footer class="hud bottom">
-    <div class="prog" id="prog" aria-hidden="true"></div>
+    <div class="prog" id="prog" role="slider" tabindex="0" aria-label="산길 진행도 · 누르면 그곳으로 이동" aria-valuemin="0" aria-valuemax="100" title="누르면 그곳으로 이동해요"></div>
     <div class="btns">
       <button class="btn act" id="actBtn" hidden></button>
       <button class="btn go" id="goBtn">걷기</button>
@@ -725,8 +730,22 @@ let summitAt=-99,summitA=null,view3=store.get("gy3-view","3")!=="1",avYaw=0,avMo
 let seatB=0,lastSeat=null,lastSpot=null;let restUntil=0,restFrom=0;const restDone=new Set();const REST=24000;
 const keys={f:false,b:false};const TEND=.997,SPEED=3,AUTO=.95;
 function zoneAt(){for(let k=0;k<ZD.length;k++){const w=k===ZD.length-1?.022:.018;if(Math.abs(t-ZD[k].t)<w)return k}return -1}
-$('prog').innerHTML='<div class="rail"></div><div class="fill" id="fill"></div>'+ZD.map((z,k)=>`<span class="dot" id="pd${k}" style="left:${z.t*100}%"></span>`).join('');
-function updateUI(){const z=zoneAt();$('fill').style.width=(t*100)+'%';
+$('prog').innerHTML='<div class="rail"></div><div class="fill" id="fill"></div>'+ZD.map((z,k)=>`<span class="dot" id="pd${k}" style="left:${z.t*100}%"></span>`).join('')+'<span class="tip" id="ptip"></span>';
+/* tap the progress line to go there: near a dot it snaps to that place (and you rest there again), elsewhere to that point of the trail */
+function progAt(x){const r=$('prog').getBoundingClientRect(),f=Math.min(1,Math.max(0,(x-r.left)/r.width));let best=-1,bd=.03;ZD.forEach((z,k)=>{const d=Math.abs(z.t-f);if(d<bd){bd=d;best=k}});return{f,k:best}}
+function jumpTo(nt,k){if(mode!=='walk')return;if(sitting){sitting=false;document.body.classList.remove('sit');pitchOff=0}
+  restUntil=0;prayAt=-99;keys.f=keys.b=false;yawOff=0;camYaw=null;camInit=false;
+  if(k>=0){restDone.delete(k);nt=Math.max(0,ZD[k].t-(ZD[k].rest?.005:0))}
+  t=Math.min(TEND,Math.max(0,nt));if(t<TEND-.001)summitAt=-99;walking=t<TEND-.001;
+  toast(k>=0?`${ZD[k].n} 쪽으로 옮겨 왔어요`:`산길 ${Math.round(t*100)}% 지점으로 옮겨 왔어요`);updateUI()}
+function showTip(a){const tp=$('ptip');tp.style.left=((a.k>=0?ZD[a.k].t:a.f)*100)+'%';tp.textContent=a.k>=0?ZD[a.k].n:`${Math.round(a.f*100)}%`;tp.classList.add('on')}
+$('prog').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const a=progAt(e.clientX);jumpTo(a.k>=0?ZD[a.k].t:a.f,a.k);if(e.pointerType!=='touch')showTip(a)});
+$('prog').addEventListener('pointermove',e=>{if(e.pointerType!=='touch')showTip(progAt(e.clientX))});
+$('prog').addEventListener('pointerleave',()=>$('ptip').classList.remove('on'));
+$('prog').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();e.stopPropagation();
+  if(e.key==='Home'){jumpTo(0,-1);return}if(e.key==='End'){jumpTo(ZD[ZD.length-1].t,ZD.length-1);return}
+  const fw=e.key==='ArrowRight',k=fw?ZD.findIndex(z=>z.t>t+.02):ZD.map(z=>z.t<t-.02).lastIndexOf(true);if(k>=0)jumpTo(ZD[k].t,k);else if(!fw)jumpTo(0,-1)});
+function updateUI(){const z=zoneAt();$('fill').style.width=(t*100)+'%';$('prog').setAttribute('aria-valuenow',Math.round(t*100));$('prog').setAttribute('aria-valuetext',z>=0?ZD[z].n:`${Math.round(t*100)}%`);
   if(z!==zoneNow){zoneNow=z;
     if(z>=0){$('zName').textContent=ZD[z].n;$('zName').style.opacity=1;$('zText').textContent=ZD[z].line}
     else{const nx=ZD.find(q=>q.t>t);$('zName').style.opacity=0;$('zText').textContent=nx?`다음 장소 · ${nx.n}`:''}
