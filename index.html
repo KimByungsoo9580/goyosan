@@ -321,9 +321,31 @@ const tr=(g,x,y,z)=>{g.translate(x,y,z);return g};
 const tier=(r,h,y)=>{const p=[new T.Vector2(0,-.2),new T.Vector2(r*.8,-.22),new T.Vector2(r,-.04)];
   for(let j=1;j<=5;j++){const s=j/5;p.push(new T.Vector2(Math.max(.02,r*Math.pow(1-s,1.2)*(1+.45*s)),s*h))}
   const g=new T.LatheGeometry(p,10);g.translate(0,y,0);return g};
-const pineG=merge([tier(1.8,2.7,1.6),tier(1.38,2.4,3.05),tier(.92,2.1,4.4),tier(.5,1.3,5.7)]);
+const pineG=mergeUV([tier(1.8,2.7,1.6),tier(1.38,2.4,3.05),tier(.92,2.1,4.4),tier(.5,1.3,5.7)]);
 const sph=(r,x,y,z)=>tr(new T.SphereGeometry(r,11,8),x,y,z);
-const leafG=merge([sph(1.5,0,2.9,0),sph(1.05,.98,3.25,.35),sph(1.08,-.82,3.55,-.42),sph(.95,.12,4.25,.12),sph(.85,-.25,3.15,.98),sph(.8,.5,3.7,-.9)]);
+/* leafy broadleaves: a forked trunk whose branches each hold a flattened clump of leaves; every clump wears a fine
+   leaf texture, with a second, slightly larger alpha-cut shell so the crown edges break up into single leaves */
+function leafTex(solid){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),rr=(a,b)=>a+Math.random()*(b-a);
+  if(solid){x.fillStyle='#5e5e5e';x.fillRect(0,0,256,256)}
+  const leaf=(cx,cy,s,a,l)=>{x.save();x.translate(cx,cy);x.rotate(a);x.beginPath();for(let i=0;i<10;i++){const r=i%2?s*.42:s,t=i/10*2*PI;x.lineTo(Math.cos(t)*r,Math.sin(t)*r*.86)}x.closePath();x.fillStyle=`rgb(${l},${l},${l})`;x.fill();x.restore()};
+  for(let k=0;k<(solid?1100:700);k++){const px=rr(0,256),py=rr(0,256),s=rr(5,11),l=Math.round(Math.min(1,rr(solid?.32:.55,1.12))*255),a=rr(0,6.3);
+    for(const dx of[-256,0,256])for(const dy of[-256,0,256]){const qx=px+dx,qy=py+dy;if(qx>-14&&qx<270&&qy>-14&&qy<270)leaf(qx,qy,s,a,l)}}
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2.4,1.8);t.anisotropy=renderer.capabilities.getMaxAnisotropy?Math.min(4,renderer.capabilities.getMaxAnisotropy()):1;return t}
+const LEAF_IN=leafTex(true),LEAF_OUT=leafTex(false);
+const crownMat=new T.MeshLambertMaterial({color:0xffffff,map:LEAF_IN}),shellMat=new T.MeshLambertMaterial({color:0xffffff,map:LEAF_OUT,alphaTest:.5,side:T.DoubleSide}),barkMat=new T.MeshLambertMaterial({color:0x4b3b2f});
+function mergeUV(parts){const pos=[],nor=[],uv=[];parts.forEach(g=>{const n=g.index?g.toNonIndexed():g;pos.push(...n.attributes.position.array);nor.push(...n.attributes.normal.array);uv.push(...n.attributes.uv.array)});
+  const m=new T.BufferGeometry();m.setAttribute('position',new T.Float32BufferAttribute(pos,3));m.setAttribute('normal',new T.Float32BufferAttribute(nor,3));m.setAttribute('uv',new T.Float32BufferAttribute(uv,2));return m}
+function clump(r,x,y,z,fl,grow){const g=new T.IcosahedronGeometry(r*grow,1),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const vx=p.getX(i),vy=p.getY(i),vz=p.getZ(i),n=1+(vn(vx*1.6+x*3.1+5,vz*1.6+y*2.3+vy)-.5)*.42;p.setXYZ(i,vx*n,vy*n*fl,vz*n)}
+  g.computeVertexNormals();g.translate(x,y,z);return g}
+function limb(a,b,r0,r1){const d=b.clone().sub(a),l=d.length(),g=new T.CylinderGeometry(r1,r0,l,6,1,true);g.translate(0,l/2,0);g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())));g.translate(a.x,a.y,a.z);return g}
+function leafyTree(L,trunkH){const V=(x,y,z)=>new T.Vector3(x,y,z),wood=[limb(V(0,-.3,0),V(0,trunkH,0),.2,.11)];
+  L.forEach((q,i)=>{const fork=trunkH*(.62+.3*((i*37)%10)/10),a=V(q[1]*.08,fork,q[3]*.08),b=V(q[1]*.78,q[2]-q[0]*q[4]*.55,q[3]*.78);wood.push(limb(a,b,.085,.045));
+    if(i%2===0)wood.push(limb(b,V(q[1]*1.05,q[2]-q[0]*.1,q[3]*1.05+.2),.045,.025))});
+  return{wood:merge(wood),crown:mergeUV(L.map(q=>clump(q[0],q[1],q[2],q[3],q[4],1))),shell:mergeUV(L.map(q=>clump(q[0],q[1],q[2],q[3],q[4],1.13)))}}
+function plantLeafy(G,list){if(!list.length)return;const tint=(c,it)=>c.copy(it.col);instanced(G.crown,crownMat,list,tint);instanced(G.shell,shellMat,list,tint);instanced(G.wood,barkMat,list)}
+const BROAD=leafyTree([[1.45,0,4.55,0,.62],[1.15,1.3,3.9,.35,.66],[1.1,-1.15,4.0,-.5,.66],[1.0,.25,3.75,-1.3,.68],[1.0,-.4,3.8,1.25,.68],[.85,.65,5.15,.55,.7]],3.0);
+const MAPLE=leafyTree([[1.3,0,3.65,0,.58],[1.05,1.25,3.15,.2,.6],[1.05,-1.2,3.25,-.3,.6],[.95,.15,3.05,-1.2,.62],[.95,-.3,3.1,1.15,.62],[.8,.55,4.15,.45,.64],[.75,-.65,4.05,-.55,.64]],2.3);
 const trunkG=new T.CylinderGeometry(.13,.27,2.4,8);trunkG.translate(0,1.2,0);
 const pines=[],leafs=[];
 for(let n=0;n<12000&&pines.length+leafs.length<4400*(LOW?.7:1);n++){
@@ -339,20 +361,19 @@ for(let n=0;n<12000&&pines.length+leafs.length<4400*(LOW?.7:1);n++){
 function instanced(geo,mat,list,tint){const m=new T.InstancedMesh(geo,mat,list.length),o=new T.Object3D(),c=new T.Color();
   list.forEach((it,k)=>{o.position.set(it.x,it.y,it.z);o.rotation.set(it.rx||0,it.rot,it.rz||0);o.scale.set(it.sx||it.s,it.sy||it.s,it.sz||it.s);o.updateMatrix();m.setMatrixAt(k,o.matrix);if(tint){tint(c,it);m.setColorAt(k,c)}});
   scene.add(m);return m}
-instanced(pineG,new T.MeshLambertMaterial({color:0xffffff}),pines,(c,it)=>c.setHSL(.34+R(-.04,.02),.38+R(-.06,.06),.17+R(0,.09)));
-instanced(leafG,new T.MeshLambertMaterial({color:0xffffff}),leafs,(c,it)=>{const v=rnd();if(v<.07)c.setHSL(.1+R(-.02,.03),.55,.45);else if(v<.12)c.setHSL(.04,.5,.42);else c.setHSL(.25+R(-.05,.04),.45+R(-.1,.05),.28+R(0,.12))});
-instanced(trunkG,new T.MeshLambertMaterial({color:0x5c4634}),pines.concat(leafs).map(i=>Object.assign({},i,{sy:i.s,rx:0,rz:0})));
+{const nt=LEAF_IN.clone();nt.needsUpdate=true;nt.repeat.set(5,2.2);instanced(pineG,new T.MeshLambertMaterial({color:0xffffff,map:nt}),pines,(c,it)=>c.setHSL(.34+R(-.04,.02),.42+R(-.06,.06),.27+R(0,.1)))}
+leafs.forEach(it=>{const c=new T.Color(),v=rnd();if(v<.14)c.setHSL(.12+R(-.015,.02),.82,.6);else if(v<.25)c.setHSL(.065+R(-.01,.01),.85,.58);else if(v<.33)c.setHSL(R(.99,1.01)%1,.75,.55);else c.setHSL(.25+R(-.05,.04),.48+R(-.1,.05),.42+R(0,.12));it.col=c});plantLeafy(BROAD,leafs);
+instanced(trunkG,new T.MeshLambertMaterial({color:0x5c4634}),pines.map(i=>Object.assign({},i,{sy:i.s,rx:0,rz:0})));
 /* maples lining the trail: low, broad domes in autumn red, orange and gold */
-{const mapleG=merge([sph(1.25,0,2.5,0),sph(1,.95,2.7,.3),sph(1,-.9,2.75,-.25),sph(.95,.25,3.3,-.7),sph(.9,-.3,3.35,.75),sph(.85,.7,3.6,.5),sph(.8,-.65,3.7,-.5),sph(.75,0,3.95,0)]);
+{
  const maples=[],CK=kAt(.91),CP=TR[CK].clone().addScaledVector(along(CK),6).addScaledVector(inward(TR[CK]),2.6);
  for(let n=0;n<9000&&maples.length<520*QF;n++){const k=Math.floor(R(3,N-12)),p=TR[k],side=rnd()<.5?-1:1,d=along(k),off=R(4.3,9.5);
    const x=p.x-d.z*side*off,z=p.z+d.x*side*off,h=groundH(x,z);if(h>128)continue;
    if(nearT(x,z).d<4||streamLat(x,z).d<4||brookLat(x,z).d<4||viewClear(x,z)||Math.hypot(x-FC.x,z-FC.z)<13||Math.hypot(x-hut.x,z-hut.z)<6||Math.hypot(x-CP.x,z-CP.z)<4)continue;
    if(pads.some(q=>Math.hypot(x-q.x,z-q.z)<q.r+2))continue;
    const s=R(.6,1.05);maples.push({x,z,y:meshH(x,z)-.15,s,sx:s*R(.9,1.15),sy:s*R(.85,1.1),sz:s*R(.9,1.15),rot:R(0,6.3),rx:R(-.05,.05),rz:R(-.05,.05)})}
- instanced(mapleG,new T.MeshLambertMaterial({color:0xffffff}),maples,c=>{const v=rnd();
-   if(v<.42)c.setHSL(R(.985,1.02)%1,.68,.44+R(0,.08));else if(v<.7)c.setHSL(.05+R(-.01,.015),.75,.5+R(0,.06));else if(v<.9)c.setHSL(.11+R(-.01,.015),.72,.52+R(0,.06));else c.setHSL(.2,.45,.38)});
- instanced(trunkG,new T.MeshLambertMaterial({color:0x5a4030}),maples.map(i=>Object.assign({},i,{sx:i.s*.8,sz:i.s*.8,sy:i.s*.9,rx:0,rz:0})))}
+ maples.forEach(it=>{const c=new T.Color(),v=rnd();
+   if(v<.45)c.setHSL(R(.985,1.015)%1,.85,.56+R(0,.06));else if(v<.72)c.setHSL(.055+R(-.01,.015),.88,.6+R(0,.05));else if(v<.92)c.setHSL(.125+R(-.01,.015),.85,.62+R(0,.05));else c.setHSL(.22,.45,.48);it.col=c});plantLeafy(MAPLE,maples)}
 /* the trail verges: soft clumps of curved grass blades, drifts of wildflowers in patches */
 {/* a clump of bending blades, dark at the root and light at the tip */
  function clump(nb,hMin,hMax){const pos=[],colr=[],idx=[];let v=0;
