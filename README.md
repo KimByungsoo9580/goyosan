@@ -39,3 +39,9 @@
 그래야 이미 설치한 사람에게도 새 버전이 내려가요.
 
 이 앱 버전에는 Claude 안에서만 되는 '함께 걷기'(다른 사람 보기)가 빠져 있어요. 나머지는 Claude의 고요산 3D와 같아요.
+
+## 겨울 고요산 (`winter/` 폴더)
+
+마산봉 눈꽃산행 영상을 보고 만든 겨울 산이에요. 주소는 `https://kimbyungsoo9580.github.io/goyosan/winter/` 이고,
+가을 고요산과 따로 설치돼요(이름 '고요산 겨울', 파란 눈산 아이콘).
+`winter/index.html`을 바꾸면 `winter/sw.js`의 `VERSION`(예: `goyosan-winter-v1` → `goyosan-winter-v2`)을 올려 주세요.

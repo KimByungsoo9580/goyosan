@@ -1,0 +1,20 @@
+{
+  "name": "겨울 고요산 — 눈꽃 산행",
+  "short_name": "고요산 겨울",
+  "description": "눈 덮인 산을 말없이 천천히 걸어요. 자작나무 눈밭, 빙폭, 낙엽송 숲, 눈꽃 터널을 지나 정상까지.",
+  "lang": "ko",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#c9dcec",
+  "theme_color": "#2b67b8",
+  "categories": ["lifestyle", "health", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
